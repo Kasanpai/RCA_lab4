@@ -5,6 +5,9 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.io.*;
 import java.util.ArrayList;
+import java.util.Map;
+import java.util.HashMap;
+
 
 public class CosIntegralApp extends JFrame {
 
@@ -58,48 +61,67 @@ public class CosIntegralApp extends JFrame {
         JScrollPane scrollPane = new JScrollPane(table);
 
         JPanel originalButtonPanel = new JPanel(new FlowLayout());
-        JButton addButton = new JButton("Добавить");
-        JButton deleteButton = new JButton("Удалить");
-        JButton computeButton = new JButton("Вычислить");
-        JButton clearButton = new JButton("Очистить"); // Только визуально
-        JButton fillButton = new JButton("Заполнить"); // Восстановить из памяти
+JButton addButton = new JButton("Добавить");
+JButton deleteButton = new JButton("Удалить");
+JButton computeButton = new JButton("Вычислить");
+JButton clearButton = new JButton("Очистить"); // Только визуально
+JButton fillButton = new JButton("Заполнить"); // Восстановить из памяти
 
-        originalButtonPanel.add(addButton);
-        originalButtonPanel.add(deleteButton);
-        originalButtonPanel.add(computeButton);
-        originalButtonPanel.add(clearButton);
-        originalButtonPanel.add(fillButton);
+originalButtonPanel.add(addButton);
+originalButtonPanel.add(deleteButton);
+originalButtonPanel.add(computeButton);
+originalButtonPanel.add(clearButton);
+originalButtonPanel.add(fillButton);
 
-        addButton.addActionListener(e -> addRow());
-        deleteButton.addActionListener(e -> deleteRow());
-        computeButton.addActionListener(e -> computeIntegral());
-        clearButton.addActionListener(e -> clearTable());
-        fillButton.addActionListener(e -> fillTable());
+addButton.addActionListener(e -> addRow());
+deleteButton.addActionListener(e -> deleteRow());
+computeButton.addActionListener(e -> computeIntegral());
+clearButton.addActionListener(e -> clearTable());
+fillButton.addActionListener(e -> fillTable());
 
-        JPanel fileButtonPanel = new JPanel(new FlowLayout());
-        JButton saveTextButton = new JButton("Сохр. текст");
-        JButton loadTextButton = new JButton("Загр. текст");
-        JButton saveBinButton = new JButton("Сохр. bin");
-        JButton loadBinButton = new JButton("Загр. bin");
+// Панель для кнопок работы с файлами (текст, бинарник)
+JPanel fileButtonPanel = new JPanel(new FlowLayout());
+JButton saveTextButton = new JButton("Сохр. текст");
+JButton loadTextButton = new JButton("Загр. текст");
+JButton saveBinButton = new JButton("Сохр. bin");
+JButton loadBinButton = new JButton("Загр. bin");
 
-        fileButtonPanel.add(saveTextButton);
-        fileButtonPanel.add(loadTextButton);
-        fileButtonPanel.add(saveBinButton);
-        fileButtonPanel.add(loadBinButton);
+fileButtonPanel.add(saveTextButton);
+fileButtonPanel.add(loadTextButton);
+fileButtonPanel.add(saveBinButton);
+fileButtonPanel.add(loadBinButton);
 
-        saveTextButton.addActionListener(e -> saveToText());
-        loadTextButton.addActionListener(e -> loadFromText());
-        saveBinButton.addActionListener(e -> saveToBinary());
-        loadBinButton.addActionListener(e -> loadFromBinary());
+// Панель для JSON‑кнопок
+JPanel jsonButtonPanel = new JPanel(new FlowLayout());
+JButton saveJSONButton = new JButton("Сохр. JSON");
+JButton loadJSONButton = new JButton("Загр. JSON");
 
-        JPanel southPanel = new JPanel(new GridLayout(2, 1));
-        southPanel.add(originalButtonPanel);
-        southPanel.add(fileButtonPanel);
+jsonButtonPanel.add(saveJSONButton);
+jsonButtonPanel.add(loadJSONButton);
 
-        setLayout(new BorderLayout());
-        add(inputPanel, BorderLayout.NORTH);
-        add(scrollPane, BorderLayout.CENTER);
-        add(southPanel, BorderLayout.SOUTH);
+// Назначаем обработчики событий
+saveTextButton.addActionListener(e -> saveToText());
+loadTextButton.addActionListener(e -> loadFromText());
+saveBinButton.addActionListener(e -> saveToBinary());
+loadBinButton.addActionListener(e -> loadFromBinary());
+saveJSONButton.addActionListener(e -> saveToJSON());
+loadJSONButton.addActionListener(e -> loadFromJSON());
+
+// Создаём общую панель для всех кнопок файлов и JSON
+JPanel southPanel = new JPanel();
+southPanel.setLayout(new BoxLayout(southPanel, BoxLayout.Y_AXIS));
+southPanel.add(originalButtonPanel);
+southPanel.add(Box.createRigidArea(new Dimension(0, 5))); // Отступ между группами
+southPanel.add(fileButtonPanel);
+southPanel.add(Box.createRigidArea(new Dimension(0, 5))); // Отступ
+southPanel.add(jsonButtonPanel);
+
+// Устанавливаем компоновку основного окна и добавляем компоненты
+setLayout(new BorderLayout());
+add(inputPanel, BorderLayout.NORTH);
+add(scrollPane, BorderLayout.CENTER);
+add(southPanel, BorderLayout.SOUTH);
+       
 
         tableModel.addTableModelListener(e -> {
             if (isUpdating) return;
@@ -317,6 +339,114 @@ public class CosIntegralApp extends JFrame {
             }
         }
     }
+    private void saveToJSON() {
+    fileChooser.setFileFilter(new FileNameExtensionFilter("JSON файлы (*.json)", "json"));
+    if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+        File f = fileChooser.getSelectedFile();
+        if (!f.getName().endsWith(".json")) {
+            f = new File(f.getPath() + ".json");
+        }
+        try (PrintWriter writer = new PrintWriter(f, "UTF-8")) {
+            writer.println("[");
+            for (int i = 0; i < integralList.size(); i++) {
+                RecIntegral rec = integralList.get(i);
+                writer.print("  {");
+                writer.print("\"id\":" + rec.getId());
+                writer.print(",\"lowerBound\":" + rec.getLowerBound());
+                writer.print(",\"upperBound\":" + rec.getUpperBound());
+                writer.print(",\"step\":" + rec.getStep());
+                writer.print(",\"result\":" + rec.getResult());
+                writer.print("}");
+                if (i < integralList.size() - 1) {
+                    writer.println(",");
+                } else {
+                    writer.println();
+                }
+            }
+            writer.println("]");
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "Ошибка сохранения в JSON: " + e.getMessage());
+        }
+    }
+}
+
+    
+ private void loadFromJSON() {
+    fileChooser.setFileFilter(new FileNameExtensionFilter("JSON файлы (*.json)", "json"));
+    if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+        File f = fileChooser.getSelectedFile();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8"))) {
+            StringBuilder jsonContent = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                jsonContent.append(line);
+            }
+
+            integralList.clear();
+
+            String content = jsonContent.toString().trim();
+            if (content.startsWith("[") && content.endsWith("]")) {
+                content = content.substring(1, content.length() - 1);
+                String[] records = content.split("\\},\\s*");
+
+                for (String record : records) {
+                    record = record.trim();
+                    if (!record.isEmpty()) {
+                        if (record.endsWith("}")) {
+                    record = record.substring(0, record.length() - 1);
+        }
+        if (record.startsWith("{")) {
+            record = record.substring(1);
+        }
+
+        Map<String, String> fields = new HashMap<>();
+        String[] pairs = record.split(",\\s*");
+        for (String pair : pairs) {
+            String[] keyValue = pair.split(":", 2);
+            if (keyValue.length == 2) {
+                String key = keyValue[0].replaceAll("\"|\s", "");
+                String value = keyValue[1].trim();
+                fields.put(key, value);
+            }
+        }
+
+        
+        RecIntegral rec = new RecIntegral();
+        
+        rec.setId(Integer.parseInt(fields.get("id")));
+        rec.setLowerBound(Double.parseDouble(fields.get("lowerBound")));
+        rec.setUpperBound(Double.parseDouble(fields.get("upperBound")));
+        rec.setStep(Double.parseDouble(fields.get("step")));
+        rec.setResult(Double.parseDouble(fields.get("result")));
+        integralList.add(rec);
+    }
+}
+            }
+            
+            int maxId = 0;
+            for (RecIntegral rec : integralList) {
+                if (rec.getId() > maxId) {
+                    maxId = rec.getId();
+                }
+            }
+            RecIntegral.setCounter(maxId + 1);
+
+            
+            fillTable();
+            JOptionPane.showMessageDialog(this, "Данные успешно загружены из JSON");
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "Ошибка чтения JSON-файла: " + e.getMessage());
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Ошибка формата данных в JSON-файле: " + e.getMessage());
+        } catch (InvalidRangeException e) {
+            JOptionPane.showMessageDialog(this, "Ошибка валидации данных: " + e.getMessage());
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Неизвестная ошибка при загрузке JSON: " + e.getMessage());
+        }
+    }
+}
+
+
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new CosIntegralApp().setVisible(true));
